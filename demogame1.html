@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>Argon VR Demo - Лов в мъглата</title>
-  <!-- A-Frame за WebXR, PeerJS за мултиплеър, QRCode.js за бързо влизане -->
   <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -13,7 +12,6 @@
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
     body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #0f172a; color: #f8fafc; overflow: hidden; }
 
-    /* Начално меню */
     #lobby {
       position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
       align-items: center; justify-content: center; background: #0f172a; padding: 20px; text-align: center;
@@ -25,20 +23,18 @@
     .btn:active { transform: scale(0.97); }
     .btn-blue { background: #2563eb; }
 
-    /* QR Код прозорец за VR играча */
     #qr-overlay {
       position: fixed; top: 15px; left: 15px; z-index: 50; background: rgba(15, 23, 42, 0.9);
       padding: 15px; border-radius: 12px; border: 2px solid #334155; display: none; text-align: center;
     }
     #qrcode { background: white; padding: 8px; border-radius: 8px; margin-top: 8px; display: inline-block; }
 
-    /* Екран на Ловеца (Телефон / Лаптоп) */
     #hunter-ui {
       display: none; flex-direction: column; justify-content: space-between;
       width: 100%; height: 100%; padding: 15px; background: #090d16;
     }
     #radar {
-      position: relative; width: 260px; height: 260px; margin: 0 auto; border-radius: 50%;
+      position: relative; width: 250px; height: 250px; margin: 0 auto; border-radius: 50%;
       background: radial-gradient(circle, #1e293b 0%, #0f172a 70%); border: 3px solid #38bdf8;
     }
     .dot {
@@ -58,6 +54,9 @@
 </head>
 <body>
 
+  <!-- Скрит Canvas за рисуване на български текст във VR -->
+  <canvas id="hud-canvas" width="1024" height="256" style="display:none;"></canvas>
+
   <!-- 1. ЛОБИ -->
   <div id="lobby">
     <h1>ARGON: Лов в мъглата</h1>
@@ -66,14 +65,14 @@
     <button class="btn btn-blue" onclick="promptHunter()">🏹 Влез като Ловец (Ръчно)</button>
   </div>
 
-  <!-- 2. QR КОД ЗА СВЪРЗВАНЕ (вижда се на екрана на VR очилата преди влизане във VR) -->
+  <!-- 2. QR КОД ЗА СВЪРЗВАНЕ -->
   <div id="qr-overlay">
     <div><strong>Сканирай с телефон за Ловец:</strong></div>
     <div id="qrcode"></div>
     <div id="room-label" style="margin-top:6px; font-size:12px; color:#94a3b8;"></div>
   </div>
 
-  <!-- 3. ИНТЕРФЕЙС ЗА ЛОВЕЦА (Телефон / Лаптоп) -->
+  <!-- 3. ИНТЕРФЕЙС ЗА ЛОВЕЦА -->
   <div id="hunter-ui">
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <strong>🏹 РАДАР НА ЛОВЕЦА</strong>
@@ -88,64 +87,64 @@
     </div>
 
     <div class="controls">
-      <button class="cmd-btn" onclick="sendCmd('NORTH', 'ВЪЛКЪТ Е НА СЕВЕР!')">⬆️ Вълкът е на СЕВЕР</button>
-      <button class="cmd-btn" onclick="sendCmd('SOUTH', 'ВЪЛКЪТ Е НА ЮГ!')">⬇️ Вълкът е на ЮГ</button>
-      <button class="cmd-btn" onclick="sendCmd('CENTER', 'ВЪРНИ СЕ ПРИ ОГЪНЯ!')">🔥 Към ОГНИЩЕТО</button>
-      <button class="cmd-btn" onclick="sendCmd('CHARGE', 'ЗАРЕДИ ОРЪЖИЕТО!')">⚡ Зареди стрела</button>
-      <button class="cmd-btn cmd-fire" onclick="sendCmd('FIRE', 'СТРЕЛЯЙ СЕГА!')">🎯 СТРЕЛЯЙ СЕГА!</button>
+      <button class="cmd-btn" onclick="sendCmd('NORTH', '⬆️ ВЪЛКЪТ Е НА СЕВЕР!', '#38bdf8')">⬆️ Вълкът е на СЕВЕР</button>
+      <button class="cmd-btn" onclick="sendCmd('SOUTH', '⬇️ ВЪЛКЪТ Е НА ЮГ!', '#38bdf8')">⬇️ Вълкът е на ЮГ</button>
+      <button class="cmd-btn" onclick="sendCmd('CENTER', '🔥 ВЪРНИ СЕ ПРИ ОГЪНЯ!', '#f97316')">🔥 Към ОГНИЩЕТО</button>
+      <button class="cmd-btn" onclick="sendCmd('CHARGE', '⚡ ЗАРЕДИ ОРЪЖИЕТО!', '#facc15')">⚡ Зареди стрела</button>
+      <button class="cmd-btn cmd-fire" onclick="sendCmd('FIRE', '🎯 СТРЕЛЯЙ СЕГА!', '#ef4444')">🎯 СТРЕЛЯЙ СЕГА!</button>
     </div>
   </div>
 
   <!-- 4. VR СЦЕНА (WebXR) -->
   <a-scene id="vr-scene" fog="type: exponential; color: #0b132b; density: 0.08" style="display:none;">
-    <!-- Небе и земя -->
     <a-sky color="#0b132b"></a-sky>
     <a-plane rotation="-90 0 0" width="60" height="60" color="#cbd5e1"></a-plane>
 
-    <!-- Лагерен огън в центъра -->
+    <!-- Лагерен огън -->
     <a-cylinder position="0 0.1 0" radius="0.7" height="0.2" color="#475569"></a-cylinder>
     <a-cone position="0 0.5 0" radius-bottom="0.4" radius-top="0" height="0.8" color="#f97316"
             animation="property: scale; to: 1.1 1.3 1.1; dir: alternate; loop: true; dur: 400"></a-cone>
     <a-light type="point" color="#fb923c" intensity="2" distance="12" position="0 1.5 0"></a-light>
     <a-light type="ambient" color="#334155" intensity="0.6"></a-light>
 
-    <!-- 3 Точки за телепортация (Клик с контролера -> Fade through black) -->
-    <!-- Точка 1: Огнище -->
+    <!-- 3 Точки за телепортация -->
     <a-cylinder id="pad-CENTER" class="teleport-pad" data-zone="CENTER" position="0 0.02 2" radius="0.8" height="0.04" color="#38bdf8"></a-cylinder>
-    <!-- Точка 2: Северна скала -->
     <a-cylinder id="pad-NORTH" class="teleport-pad" data-zone="NORTH" position="0 0.02 -6" radius="0.8" height="0.04" color="#38bdf8"></a-cylinder>
-    <!-- Точка 3: Южен дънер -->
     <a-cylinder id="pad-SOUTH" class="teleport-pad" data-zone="SOUTH" position="0 0.02 7" radius="0.8" height="0.04" color="#38bdf8"></a-cylinder>
 
-    <!-- Декоративни нискополигонални борове -->
+    <!-- Борове -->
     <a-cone position="-6 2 -5" radius-bottom="1.5" height="4" color="#064e3b"></a-cone>
     <a-cone position="6 2 -4" radius-bottom="1.5" height="4" color="#064e3b"></a-cone>
     <a-cone position="-5 2 6" radius-bottom="1.5" height="4" color="#064e3b"></a-cone>
     <a-cone position="7 2 5" radius-bottom="1.5" height="4" color="#064e3b"></a-cone>
 
-    <!-- Врагът: Леденият Вълк -->
+    <!-- Вълкът -->
     <a-entity id="wolf" position="0 0.7 -11">
       <a-box width="0.9" height="0.8" depth="1.6" color="#1e293b"></a-box>
-      <!-- Светещи червени очи -->
       <a-sphere position="-0.2 0.2 0.8" radius="0.08" color="#ef4444"></a-sphere>
       <a-sphere position="0.2 0.2 0.8" radius="0.08" color="#ef4444"></a-sphere>
     </a-entity>
 
-    <!-- Контейнер за изстреляните стрели -->
     <a-entity id="projectiles"></a-entity>
 
-    <!-- Играчът (Rig) + Fade Through Black сфера пред очите + Контролери -->
+    <!-- Играчът + HUD Панел пред очите -->
     <a-entity id="player-rig" position="0 0 2">
       <a-camera id="head" position="0 1.6 0">
-        <!-- HUD текст с инструкциите от Ловеца -->
-        <a-text id="vr-hud" value="Очаквай инструкции от Ловеца..." position="0 0.45 -1.5"
-                align="center" color="#facc15" width="2.2"></a-text>
-        <!-- Сфера за Fade through black преход -->
+        <!-- Панел за инструкции на български език -->
+        <a-plane id="vr-hud-panel" position="0 0.42 -1.4" width="1.3" height="0.32"
+                 material="shader: flat; transparent: true"></a-plane>
+
+        <!-- Fade through black сфера -->
         <a-sphere id="fade-sphere" radius="0.3" material="color: #000000; side: back; transparent: true; opacity: 0"></a-sphere>
       </a-camera>
 
-      <!-- Десен контролер: Лазер за телепортация + Спусък за стрелба -->
-      <a-entity id="right-hand" laser-controls="hand: right" raycaster="objects: .teleport-pad; far: 20" line="color: #38bdf8"></a-entity>
+      <!-- ДЯСНА РЪКА: Само за стрелба (Спусък) -->
+      <a-entity id="right-hand" oculus-touch-controls="hand: right" vive-controls="hand: right" pico-controls="hand: right">
+        <!-- Малък визуален лък/арбалет в дясната ръка -->
+        <a-box position="0 0 -0.1" width="0.05" height="0.05" depth="0.4" color="#ea580c"></a-box>
+      </a-entity>
+
+      <!-- ЛЯВА РЪКА: Само за телепортация (Лазер + Спусък) -->
       <a-entity id="left-hand" laser-controls="hand: left" raycaster="objects: .teleport-pad; far: 20" line="color: #38bdf8"></a-entity>
     </a-entity>
   </a-scene>
@@ -158,7 +157,42 @@
     let wolfHP = 3;
     let wolfAngle = 0;
 
-    // Проверка дали телефонът е сканирал QR код с ?room=XXXX
+    // Функция за рисуване на ясен български текст върху VR панела
+    function updateVRHud(text, borderColor = '#facc15') {
+      const canvas = document.getElementById('hud-canvas');
+      const ctx = canvas.getContext('2d');
+
+      // Изчистване и тъмен полупрозрачен фон
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(10, 10, canvas.width - 20, canvas.height - 20, 30);
+      ctx.fill();
+
+      // Цветна рамка според командата
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+
+      // Текст на кирилица
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 54px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+      // Обновяване на текстурата в 3D сцената
+      const panel = document.getElementById('vr-hud-panel');
+      const mesh = panel.getObject3D('mesh');
+      if (mesh) {
+        if (!mesh.material.map) {
+          mesh.material.map = new THREE.CanvasTexture(canvas);
+        }
+        mesh.material.map.needsUpdate = true;
+        mesh.material.needsUpdate = true;
+      }
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
     const roomFromUrl = urlParams.get('room');
     if (roomFromUrl) {
@@ -172,6 +206,9 @@
       document.getElementById('vr-scene').style.display = 'block';
       document.getElementById('qr-overlay').style.display = 'block';
 
+      // Начален надпис във VR
+      setTimeout(() => updateVRHud('Очаквай инструкции от Ловеца...', '#38bdf8'), 300);
+
       const roomId = 'argon-' + Math.floor(1000 + Math.random() * 9000);
       peer = new Peer(roomId);
 
@@ -183,14 +220,26 @@
 
       peer.on('connection', (connection) => {
         conn = connection;
-        document.getElementById('vr-hud').setAttribute('value', 'Ловецът се свърза! Готви се!');
+        updateVRHud('✅ Ловецът се свърза! Готви се!', '#22c55e');
+        listenToHunter();
       });
 
       setupVRMechanics();
       startGameLoop();
     }
 
-    // --- 2. СТАРТ КАТО ЛОВЕЦ (ТЕЛЕФОН / ЛАПТОП) ---
+    function listenToHunter() {
+      if (!conn) return;
+      conn.on('data', (data) => {
+        if (data.type === 'COMMAND') {
+          // Показва командата директно пред очите във VR
+          updateVRHud(data.text, data.color || '#facc15');
+          highlightPad(data.zone);
+        }
+      });
+    }
+
+    // --- 2. СТАРТ КАТО ЛОВЕЦ ---
     function promptHunter() {
       const code = prompt('Въведи кода на стаята (напр. argon-1234):');
       if (code) connectAsHunter(code.trim());
@@ -199,7 +248,6 @@
     function connectAsHunter(roomId) {
       document.getElementById('lobby').style.display = 'none';
       document.getElementById('hunter-ui').style.display = 'flex';
-      // Опит за цял екран при докосване на мобилно устройство
       if (document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {});
       }
@@ -207,15 +255,13 @@
       peer = new Peer();
       peer.on('open', () => {
         conn = peer.connect(roomId);
-        conn.on('data', (data) => {
-          updateHunterRadar(data);
-        });
+        conn.on('data', (data) => updateHunterRadar(data));
       });
     }
 
-    function sendCmd(zone, label) {
+    function sendCmd(zone, label, color) {
       if (conn && conn.open) {
-        conn.send({ type: 'COMMAND', zone: zone, text: label });
+        conn.send({ type: 'COMMAND', zone: zone, text: label, color: color });
       }
     }
 
@@ -223,13 +269,11 @@
       if (state.type !== 'STATE') return;
       document.getElementById('wolf-hp-text').innerText = `Вълк HP: ${state.wolfHP}/3`;
 
-      // Позиция на VR играча на радара
       const pDot = document.getElementById('player-dot');
       if (state.zone === 'NORTH') { pDot.style.left = '50%'; pDot.style.top = '30%'; }
       else if (state.zone === 'SOUTH') { pDot.style.left = '50%'; pDot.style.top = '75%'; }
       else { pDot.style.left = '50%'; pDot.style.top = '50%'; }
 
-      // Позиция на Вълка (конвертиране от 3D координати към проценти за радара)
       const wDot = document.getElementById('wolf-dot');
       const wx = 50 + (state.wolfX / 15) * 45;
       const wz = 50 + (state.wolfZ / 15) * 45;
@@ -237,7 +281,7 @@
       wDot.style.top = `${wz}%`;
     }
 
-    // --- 3. VR МЕХАНИКИ: ТЕЛЕПОРТАЦИЯ (FADE THROUGH BLACK) И СТРЕЛБА ---
+    // --- 3. VR МЕХАНИКИ ---
     function setupVRMechanics() {
       const pads = document.querySelectorAll('.teleport-pad');
       pads.forEach(pad => {
@@ -248,24 +292,16 @@
         });
       });
 
-      // Стрелба при натискане на спусъка (trigger) на контролера
+      // Стрелба с десния контролер (Trigger)
       const rightHand = document.getElementById('right-hand');
-      rightHand.addEventListener('triggerdown', () => {
-        shootArrow(rightHand);
-      });
+      rightHand.addEventListener('triggerdown', () => shootArrow(rightHand));
 
-      // Слушане на команди от Ловеца
-      setInterval(() => {
-        if (conn && !conn._listening) {
-          conn._listening = true;
-          conn.on('data', (data) => {
-            if (data.type === 'COMMAND') {
-              document.getElementById('vr-hud').setAttribute('value', data.text);
-              highlightPad(data.zone);
-            }
-          });
+      // Тестова стрелба с мишка на компютър (ако не си в очила)
+      window.addEventListener('mousedown', (e) => {
+        if (isVR && e.target.tagName === 'CANVAS') {
+          shootArrow(document.getElementById('head'));
         }
-      }, 500);
+      });
     }
 
     function highlightPad(zone) {
@@ -278,17 +314,15 @@
     function teleportWithFade(x, z, zone) {
       const fadeSphere = document.getElementById('fade-sphere');
       const rig = document.getElementById('player-rig');
-      // Затъмняване до черно (200ms)
       fadeSphere.setAttribute('animation', 'property: material.opacity; to: 1; dur: 200');
       setTimeout(() => {
         rig.setAttribute('position', `${x} 0 ${z}`);
         playerZone = zone;
-        // Изсветляване обратно (200ms)
         fadeSphere.setAttribute('animation', 'property: material.opacity; to: 0; dur: 200');
       }, 210);
     }
 
-    function shootArrow(controllerEl) {
+    function shootArrow(sourceEl) {
       if (wolfHP <= 0) return;
       const scene = document.getElementById('projectiles');
       const arrow = document.createElement('a-cylinder');
@@ -298,9 +332,9 @@
 
       const pos = new THREE.Vector3();
       const dir = new THREE.Vector3();
-      controllerEl.object3D.getWorldPosition(pos);
-      controllerEl.object3D.getWorldDirection(dir);
-      dir.negate(); // Посока напред от контролера
+      sourceEl.object3D.getWorldPosition(pos);
+      sourceEl.object3D.getWorldDirection(dir);
+      dir.negate();
 
       arrow.setAttribute('position', `${pos.x} ${pos.y} ${pos.z}`);
       arrow.setAttribute('rotation', '90 0 0');
@@ -309,32 +343,30 @@
       const target = pos.clone().add(dir.multiplyScalar(25));
       arrow.setAttribute('animation', `property: position; to: ${target.x} ${target.y} ${target.z}; dur: 600; easing: linear`);
 
-      // Проверка за попадение във Вълка
       const wolfEl = document.getElementById('wolf');
       const wolfPos = new THREE.Vector3();
       wolfEl.object3D.getWorldPosition(wolfPos);
 
-      // Изчисляване на разстоянието от лъча до вълка
       const ray = new THREE.Ray(pos, dir.normalize());
       const dist = ray.distanceToPoint(wolfPos);
 
-      if (dist < 1.5) {
+      if (dist < 1.6) {
         wolfHP--;
         wolfEl.setAttribute('scale', '1.2 1.2 1.2');
         setTimeout(() => wolfEl.setAttribute('scale', '1 1 1'), 150);
 
         if (wolfHP <= 0) {
           wolfEl.setAttribute('visible', 'false');
-          document.getElementById('vr-hud').setAttribute('value', 'ПОБЕДА! Звярът е повален!');
+          updateVRHud('🏆 ПОБЕДА! Звярът е повален!', '#22c55e');
         } else {
-          document.getElementById('vr-hud').setAttribute('value', `Попадение! Остават ${wolfHP} удара!`);
+          updateVRHud(`🔥 ПОПАДЕНИЕ! Остават ${wolfHP} удара!`, '#f97316');
         }
       }
 
       setTimeout(() => arrow.remove(), 650);
     }
 
-    // --- 4. ДВИЖЕНИЕ НА ВЪЛКА И СИНХРОНИЗАЦИЯ ---
+    // --- 4. ДВИЖЕНИЕ НА ВЪЛКА ---
     function startGameLoop() {
       const wolfEl = document.getElementById('wolf');
       setInterval(() => {
